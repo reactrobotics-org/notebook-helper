@@ -430,7 +430,7 @@ export default async function ModulePage({
         "learning_quiz_attempts"
       )
       .select(
-        "score, passed, created_at"
+        "id, score, passed, created_at"
       )
       .eq(
         "user_id",
@@ -974,6 +974,28 @@ export default async function ModulePage({
               </div>
             )}
           </div>
+          {!!attempts?.length && (
+            <div className="mt-6 border-t border-slate-200 pt-5">
+              <h3 className="font-bold text-lg text-[#1C1F23]">Your test results</h3>
+              <p className="mt-1 text-sm text-slate-600">Review a previous attempt to see missed questions, explanations and relevant lessons.</p>
+              <ul className="mt-4 space-y-2">
+                {attempts.map((attempt, index) => (
+                  <li key={attempt.id}>
+                    <Link
+                      href={`/learning/${courseSlug}/${moduleSlug}/quiz?attempt=${attempt.id}`}
+                      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 p-4 hover:border-sky-400 hover:bg-sky-50"
+                    >
+                      <span>
+                        <span className="block font-bold text-[#1C1F23]">{index === 0 ? "Latest attempt" : "Previous attempt"} · {attempt.score}%</span>
+                        <span className="text-sm text-slate-600">{new Date(attempt.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "America/New_York" })} · {attempt.passed ? "Passed" : "Not yet passed"}</span>
+                      </span>
+                      <span className="font-semibold text-sky-800 underline">Review results →</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </section>
       </div>
     </main>
