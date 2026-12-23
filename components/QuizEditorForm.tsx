@@ -15,6 +15,8 @@ type QuizQuestion = {
   prompt: string;
   published: boolean;
   correct_option_key: OptionKey;
+  explanation: string;
+  review_lesson_id: string | null;
   options: QuizOption[];
 };
 
@@ -25,6 +27,7 @@ type Props = {
   moduleId: string;
   passingScore: number;
   initialQuestions: QuizQuestion[];
+  reviewLessons: { id: string; title: string; published: boolean }[];
 };
 
 const OPTION_KEYS: OptionKey[] = [
@@ -39,6 +42,8 @@ function createBlankQuestion(): QuizQuestion {
     prompt: "",
     published: true,
     correct_option_key: "a",
+    explanation: "",
+    review_lesson_id: null,
 
     options: OPTION_KEYS.map(
       (key) => ({
@@ -56,6 +61,7 @@ export default function QuizEditorForm({
   moduleId,
   passingScore,
   initialQuestions,
+  reviewLessons,
 }: Props) {
   const [
     questions,
@@ -212,6 +218,8 @@ export default function QuizEditorForm({
 
           correct_option_key:
             question.correct_option_key,
+          explanation: question.explanation,
+          review_lesson_id: question.review_lesson_id,
 
           options:
                 OPTION_KEYS.map(
@@ -467,6 +475,34 @@ export default function QuizEditorForm({
                     );
                   }
                 )}
+              </div>
+
+              <div className="mt-6 space-y-4 rounded-xl border border-sky-200 bg-sky-50 p-4">
+                <h3 className="font-bold text-slate-900">After-test feedback</h3>
+                <p className="text-sm text-slate-600">Students see this explanation only after submitting the test. Explain why the correct choice is right and what the alternatives miss.</p>
+                <label className="block">
+                  <span className="mb-2 block text-sm font-bold text-slate-700">Correct answer explanation</span>
+                  <textarea
+                    value={question.explanation}
+                    onChange={event => updateQuestion(questionIndex, { explanation: event.target.value })}
+                    required={question.published && !!question.prompt.trim()}
+                    rows={3}
+                    placeholder="Explain the reasoning in student-friendly words..."
+                    className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-base outline-none focus:border-sky-500"
+                  />
+                </label>
+                <label className="block">
+                  <span className="mb-2 block text-sm font-bold text-slate-700">Lesson to review</span>
+                  <select
+                    value={question.review_lesson_id ?? ""}
+                    required={question.published && !!question.prompt.trim() && reviewLessons.length > 0}
+                    onChange={event => updateQuestion(questionIndex, { review_lesson_id: event.target.value || null })}
+                    className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-base"
+                  >
+                    <option value="">Choose a lesson</option>
+                    {reviewLessons.map(lesson => <option key={lesson.id} value={lesson.id}>{lesson.title}{lesson.published ? "" : " (draft)"}</option>)}
+                  </select>
+                </label>
               </div>
 
               <label className="mt-5 flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
