@@ -13,6 +13,8 @@ type IncomingQuestion = {
   published: boolean;
   sort_order: number;
   correct_option_key: string;
+  explanation?: string;
+  review_lesson_id?: string | null;
 
   options: {
     id: string | null;
@@ -103,7 +105,26 @@ async function saveQuiz(
         question.prompt.trim() !== ""
     );
 
+  const { data: reviewLessons, error: lessonError } = await admin
+    .from("learning_lessons")
+    .select("id")
+    .eq("module_id", moduleId);
+  if (lessonError) throw new Error("Unable to validate review lessons.");
+  const validLessonIds = new Set((reviewLessons ?? []).map(lesson => lesson.id));
+
   for (const question of cleanedQuestions) {
+    if (question.published && !question.explanation?.trim()) {
+      throw new Error("Every published question needs an explanation so students can learn from mistakes.");
+    }
+    if (question.review_lesson_id && !validLessonIds.has(question.review_lesson_id)) {
+      throw new Error("Choose a review lesson from this module.");
+    }
+    if (question.published && validLessonIds.size > 0 && !question.review_lesson_id) {
+      throw new Error("Choose a review lesson for every published question.");
+    }
+    if (!question.options.some(option => option.option_key.toLowerCase() === question.correct_option_key.toLowerCase() && option.label.trim())) {
+      throw new Error("The correct answer must have a nonempty answer choice.");
+    }
     const correctKey =
       question.correct_option_key.toLowerCase();
 
@@ -304,7 +325,7 @@ async function saveQuiz(
                 questionId,
 
                 option_key:
-                option.option_key.toLowerCase(),
+                option.option_key.toLowerCase() as "a" | "b" | "c" | "d",
 
                 label:
                 option.label.trim(),
@@ -343,6 +364,9 @@ async function saveQuiz(
 
           correct_option_key:
             question.correct_option_key.toLowerCase(),
+
+          explanation: question.explanation?.trim() || null,
+          review_lesson_id: question.review_lesson_id || null,
         },
         {
           onConflict:
@@ -539,7 +563,9 @@ export default async function AdminQuizPage({
           .select(
             `
               question_id,
-              correct_option_key
+              correct_option_key,
+              explanation,
+              review_lesson_id
             `
           )
           .in(
@@ -571,14 +597,21 @@ export default async function AdminQuizPage({
   }
 
   const answerKeyMap =
-    new Map(
+    new Map<string, { correct_option_key: string; explanation: string | null; review_lesson_id: string | null }>(
       (answerKeys ?? []).map(
         (answer) => [
           answer.question_id,
-          answer.correct_option_key.toLowerCase(),
+          answer,
         ]
       )
     );
+
+  const { data: reviewLessons, error: reviewLessonError } = await admin
+    .from("learning_lessons")
+    .select("id, title, published")
+    .eq("module_id", module.id)
+    .order("sort_order", { ascending: true });
+  if (reviewLessonError) throw new Error("Unable to load review lessons.");
 
   const initialQuestions =
     (questions ?? []).map(
@@ -593,9 +626,9 @@ export default async function AdminQuizPage({
           question.published,
 
         correct_option_key:
-          answerKeyMap.get(
-            question.id
-          ) ?? "a",
+          (answerKeyMap.get(question.id)?.correct_option_key.toLowerCase() ?? "a") as "a" | "b" | "c" | "d",
+        explanation: answerKeyMap.get(question.id)?.explanation ?? "",
+        review_lesson_id: answerKeyMap.get(question.id)?.review_lesson_id ?? null,
 
         options:
           (
@@ -612,7 +645,7 @@ export default async function AdminQuizPage({
                   option.id,
 
                 option_key:
-                  option.option_key.toLowerCase(),
+                  option.option_key.toLowerCase() as "a" | "b" | "c" | "d",
 
                 label:
                   option.label,
@@ -642,7 +675,7 @@ export default async function AdminQuizPage({
             </h1>
 
             <p className="mt-2 text-slate-600">
-              Edit questions, answers, and the correct answer for this module test.
+              Edit questions, answers, correct answers, post-test explanations, and the lessons students should review.
             </p>
           </div>
 
@@ -670,6 +703,7 @@ export default async function AdminQuizPage({
             initialQuestions={
               initialQuestions
             }
+            reviewLessons={reviewLessons ?? []}
           />
         </div>
       </div>
