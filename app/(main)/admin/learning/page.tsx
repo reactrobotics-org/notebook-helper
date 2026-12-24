@@ -526,12 +526,14 @@ export default async function AdminLearningPage({
           </p>
         </div>
 
-        <Link
-          href="/learning"
-          className="rounded-xl bg-[#1C1F23] px-5 py-3 font-semibold text-white"
-        >
-          Open student view
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/admin/learning/progress" className="rounded-xl bg-[#1C1F23] px-5 py-3 font-semibold text-white">
+            Student Learning Dashboard
+          </Link>
+          <Link href="/learning" className="rounded-xl border border-slate-300 bg-white px-5 py-3 font-semibold text-slate-700">
+            Open student view
+          </Link>
+        </div>
       </div>
 
       {saved === "1" && (
@@ -1029,9 +1031,10 @@ export default async function AdminLearningPage({
 
       <div className="mt-8 overflow-hidden rounded-2xl bg-white shadow">
         <div className="border-b border-slate-200 p-5">
-          <h3 className="text-xl font-bold">
-            Student progress
-          </h3>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h3 className="text-xl font-bold">Student progress</h3>
+            <Link href="/admin/learning/progress" className="font-bold text-sky-800 underline underline-offset-2">View exam and lesson details →</Link>
+          </div>
         </div>
 
         <div className="overflow-x-auto">

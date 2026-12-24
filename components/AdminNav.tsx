@@ -39,6 +39,11 @@ const links = [
     icon: GraduationCap,
   },
   {
+    href: "/admin/learning/progress",
+    label: "Student Progress",
+    icon: BarChart3,
+  },
+  {
   href: "/admin/feedback",
   label: "Feedback",
   icon: MessageSquare,
@@ -66,7 +71,9 @@ export default function AdminNav() {
         const isActive =
           link.href === "/admin"
             ? pathname === "/admin"
-            : pathname.startsWith(link.href);
+            : link.href === "/admin/learning"
+              ? pathname.startsWith(link.href) && !pathname.startsWith("/admin/learning/progress")
+              : pathname.startsWith(link.href);
 
         return (
           <Link
